@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Atelier moteur et aéro</title>
+<meta name="description" content="Atelier 3D : assemblez un moteur, une carrosserie et une boîte de vitesses, simulez couple, puissance, aérodynamisme et vitesse.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#111418;--card:#171b21;--el:#1f242b;--bd:#2a313a;--tx:#e4e8ec;--mu:#8b96a3;--ac:#5b9dff;--bad:#ff7b7b;--wa:#f0a64a;--ok:#5fcf80;--c2:#9aa7b4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark light}
+@media(prefers-color-scheme:light){:root{--bg:#eef1f4;--card:#fff;--el:#f3f5f7;--bd:#d3d9df;--tx:#17202a;--mu:#5d6975;--ac:#1f5fbf;--bad:#c92a2a;--wa:#c26a00;--ok:#2b8a3e;--c2:#6b7a88}}
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,"Segoe UI",sans-serif}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.app{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%}
+.top{display:flex;align-items:center;gap:14px;padding:8px 14px;border-bottom:1px solid var(--bd);background:var(--card);flex-wrap:wrap}
+.logo{font-weight:700}#tabs{display:flex;gap:2px;flex:1}
+#tabs button{font:inherit;padding:6px 12px;border:0;background:none;color:var(--mu);border-radius:5px;cursor:pointer}
+#tabs button[aria-pressed=true]{color:var(--tx);background:var(--el)}
+.btn{font:inherit;padding:6px 12px;border:1px solid var(--bd);background:var(--el);color:var(--tx);border-radius:5px;cursor:pointer}
+.btn[aria-pressed=true]{border-color:var(--ac);color:var(--ac)}.btn.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+main{overflow:auto;min-height:0;padding:12px}
+section{display:none}section.on{display:block}
+#atelier.on{display:grid;grid-template-columns:270px minmax(0,1fr) 300px;grid-template-areas:"l v r";gap:12px;height:100%}.bl,#apl{grid-area:l}.br,#apr2{grid-area:r}#vp{grid-area:v}body[data-mode=aero] .bp,body[data-mode=build] .ap{display:none}.lg{display:flex;gap:8px;align-items:center;margin:4px 0;font-size:.85rem}.lg i{width:14px;height:14px;border-radius:3px;flex:none}.note{color:var(--mu);font-size:.8rem}
+.pn{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:12px;overflow:auto;min-height:0}
+#vp{position:relative;padding:0;overflow:hidden}#c3{width:100%;height:100%;display:block;touch-action:none}
+.mst{position:absolute;left:10px;right:10px;bottom:10px;background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:8px 10px;font-size:.85rem}.tools{position:absolute;top:10px;left:10px;display:flex;gap:6px}
+.seg{display:flex;gap:4px;margin-bottom:8px}.seg .btn{flex:1;padding:5px 4px;font-size:.85rem}
+.part{display:block;width:100%;text-align:left;font:inherit;background:var(--el);color:var(--tx);border:1px solid var(--bd);border-radius:6px;padding:8px 10px;margin-bottom:6px;cursor:pointer}
+.part small{display:block;color:var(--mu)}.part[aria-pressed=true]{border-color:var(--ac)}
+.chip{font-size:.85rem;margin-bottom:10px}.chip.ok{color:var(--ok)}.chip.bad{color:var(--bad)}
+.mt{margin:9px 0}.mt span{color:var(--mu)}.mt b{float:right}.mt i{display:block;height:4px;background:var(--bd);border-radius:2px;margin-top:4px}.mt u{display:block;height:100%;background:var(--ac);border-radius:2px}
+.bar{display:flex;gap:22px;padding:7px 14px;border-top:1px solid var(--bd);background:var(--card);color:var(--mu);flex-wrap:wrap}
+.dlg{position:fixed;right:14px;bottom:44px;width:min(380px,calc(100% - 28px));max-height:60vh;overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:12px;z-index:5}
+h2{margin:0 0 10px;font-size:1rem}h3{margin:14px 0 6px;font-size:.9rem;color:var(--mu);font-weight:600}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:14px;margin-bottom:12px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:700px){.g2{grid-template-columns:1fr}}
+label.r{display:block;margin-bottom:9px;font-size:.9rem}label.r b{float:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--ac)}
+select,input[type=number],input[type=text],input[type=search]{font:inherit;padding:5px 7px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:5px;max-width:100%}
+.ck{display:block;margin:5px 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.st{border:1px solid var(--bd);border-radius:6px;padding:7px 9px}.st small{display:block;color:var(--mu)}.st strong{font-size:1.05rem;font-variant-numeric:tabular-nums}
+canvas{width:100%;height:240px;display:block}
+.err{border-left:3px solid var(--bad);background:var(--el);padding:8px 10px;margin:8px 0;border-radius:0 6px 6px 0}.err.warn{border-color:var(--wa)}.err.ok{border-color:var(--ok)}.err b{display:block}.err small{color:var(--mu)}
+svg .p{fill:var(--card);stroke:var(--tx);stroke-width:2}svg text{fill:var(--mu);font-size:9px}
+svg .bad{stroke:var(--bad);fill:color-mix(in srgb,var(--bad) 30%,transparent);stroke-width:3}
+svg .warn{stroke:var(--wa);fill:color-mix(in srgb,var(--wa) 30%,transparent);stroke-width:3}
+#piston{animation:pis 1.2s ease-in-out infinite alternate}@keyframes pis{to{transform:translateY(-34px)}}
+#dot{transform-origin:100px 225px;animation:rot 2.4s linear infinite}@keyframes rot{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#piston,#dot{animation:none}}
+details{border-bottom:1px solid var(--bd);padding:6px 0}summary{cursor:pointer;font-weight:600}details p{margin:6px 0;color:var(--mu);font-size:.9rem}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{padding:4px 6px;border-bottom:1px solid var(--bd);text-align:left}.scroll{overflow-x:auto}
+@media(max-width:900px){#atelier.on{grid-template-areas:"v" "l" "r"}.app{height:auto}main{overflow:visible}#atelier.on{grid-template-columns:1fr;height:auto}#vp{height:380px}}
+</style></head><body data-mode="build">
+<div class="app"><header class="top"><span class="logo">Atelier moteur</span>
+<nav id="tabs"><button data-t="atelier" aria-pressed="true">Modélisation</button><button data-t="moteur" aria-pressed="false">Personnalisation</button><button data-t="aerolab" aria-pressed="false">Aérodynamique</button><button data-t="aero" aria-pressed="false">Simulation</button><button data-t="outils" aria-pressed="false">Export</button></nav>
+<button class="btn" id="bman">Manuel</button><button class="btn pri" id="bexp">Exporter la création</button></header>
+<main><section id="atelier" class="on">
+<div class="pn bp bl"><div class="seg" id="seg"><button class="btn" data-c="e" aria-pressed="true">Moteur</button><button class="btn" data-c="b" aria-pressed="false">Carrosserie</button><button class="btn" data-c="g" aria-pressed="false">Boîte</button><button class="btn" data-c="a" aria-pressed="false">+ Objet</button></div>
+<input type="search" id="q" placeholder="Rechercher une pièce…" style="width:100%;margin-bottom:8px"><div id="pl"></div>
+<div id="addbox" hidden><h3>Ajouter un objet</h3>
+<label class="r">Nom <input type="text" id="a3n" placeholder="Ex : sèche-cheveux"></label>
+<label class="r">Catégorie <select id="a3c"><option value="m">Moteur</option><option value="c">Carrosserie</option><option value="b">Boîte</option></select> <input type="color" id="a3col" value="#e8590c"></label>
+<div id="a3f2"></div><label class="r">Modèle 3D de la carrosserie (.glb) <input type="file" id="a3m" accept=".glb"></label><button class="btn pri" id="a3add">Ajouter à l’atelier</button></div>
+<div hidden><select id="a3e"></select><select id="a3b"></select><select id="a3g"></select></div></div>
+<div class="pn" id="vp"><canvas id="c3"></canvas><div class="mst" id="mst" hidden><span id="mtx"></span> <button class="btn" id="mbt" hidden>Choisir le fichier .glb</button><input type="file" id="mfl" accept=".glb" hidden></div><div class="tools"><button class="btn" id="tev" aria-pressed="false">Moteur seul</button><button class="btn" id="tsp" aria-pressed="false">Rotation auto</button><button class="btn" id="tfl">Inverser l’avant</button><button class="btn" id="trs">Vue initiale</button><button class="btn" id="txr" aria-pressed="false">Rayons X</button><button class="btn" id="tsh">Capture</button></div></div>
+<div class="pn bp br"><h2 id="pn">Moteur</h2><div id="pk" class="chip"></div>
+<div class="mt"><span>Puissance</span><b id="m1"></b><i><u id="b1"></u></i></div>
+<div class="mt"><span>Couple</span><b id="m2"></b><i><u id="b2"></u></i></div>
+<div class="mt"><span>Poids</span><b id="m3"></b><i><u id="b3"></u></i></div>
+<h3>Options</h3>
+<label class="r">Nombre de moteurs <b id="o-a3q"></b><input type="range" id="a3q" min="1" max="6" value="1"></label>
+<label class="r">Rapport de pont <b id="o-a3f"></b><input type="range" id="a3f" min="1" max="80" step=".1" value="3.9"></label>
+<h3>Résultats</h3><div class="stats" id="st3"></div><div id="er3"></div></div><div class="pn ap" id="apl"><h2>Conditions</h2>
+<label class="r">Vitesse du véhicule <b id="o-av"></b><input type="range" id="av" min="0" max="300" value="130"></label>
+<label class="r">Vitesse du vent <b id="o-aw"></b><input type="range" id="aw" min="0" max="100" value="0"></label>
+<label class="r">Direction du vent (0° = de face) <b id="o-ad"></b><input type="range" id="ad" min="-180" max="180" value="0"></label>
+<label class="r">Densité de l’air <b id="o-ar"></b><input type="range" id="ar" min=".9" max="1.4" step=".01" value="1.2"></label>
+<h3>Éléments aérodynamiques</h3>
+<label class="ck"><input type="checkbox" id="awe"> Aileron arrière</label>
+<label class="r">Angle de l’aileron <b id="o-awg"></b><input type="range" id="awg" min="0" max="30" value="12"></label>
+<label class="ck"><input type="checkbox" id="asp"> Séparateur avant</label>
+<label class="ck"><input type="checkbox" id="afl"> Fond plat</label>
+<label class="ck"><input type="checkbox" id="adf"> Diffuseur arrière</label>
+<h3>Affichage</h3>
+<label class="ck"><input type="checkbox" id="asl" checked> Lignes de courant animées</label>
+<label class="ck"><input type="checkbox" id="apr" checked> Pression sur la carrosserie</label></div>
+<div class="pn ap" id="apr2"><h2>Résultats</h2><div class="stats" id="ast"></div>
+<h3>Légende</h3>
+<div class="lg"><i style="background:#ee4d3a"></i>Rouge : haute pression, air freiné</div>
+<div class="lg"><i style="background:#4d8cff"></i>Bleu : basse pression, air accéléré</div>
+<div class="lg"><i style="background:#4dd966"></i>Vert : flux relativement régulier</div>
+<div class="lg"><i style="background:#ffd933"></i>Jaune : turbulences (sillage, dessous)</div>
+<p class="note">Modèle simplifié : écoulement potentiel autour d’un ellipsoïde pour les lignes de courant, et pression estimée selon l’orientation de chaque surface. Ce n’est pas une simulation CFD complète : les valeurs sont indicatives.</p>
+<button class="btn" id="acm">Mémoriser pour comparer</button><div id="acmp"></div></div></section><section id="moteur">
+<div class="g2"><div class="card"><h2>Bloc moteur</h2><div id="ctl-e"></div>
+<label class="r">Carburant <select id="fuel"><option value="95">Essence 95</option><option value="e85">Éthanol E85</option></select></label>
+<label class="r">Disposition des cylindres <select id="lay"><option value="l">En ligne</option><option value="v">En V</option><option value="b">À plat (boxer)</option></select></label></div>
+<div class="card"><h2>Accessoires</h2>
+<label class="ck"><input type="checkbox" id="turbo"> Turbocompresseur</label>
+<label class="ck"><input type="checkbox" id="ic"> Intercooler</label>
+<label class="ck"><input type="checkbox" id="exh"> Échappement sport</label>
+<label class="ck"><input type="checkbox" id="filt"> Filtre à air sport</label>
+<label class="ck"><input type="checkbox" id="cams"> Arbres à cames sport</label>
+<label class="ck"><input type="checkbox" id="di"> Injection directe</label></div></div>
+<div class="g2"><div class="card"><h2>Schéma d’un cylindre</h2>
+<svg viewBox="0 0 220 245" role="img" aria-label="Schéma d’un cylindre de moteur">
+<rect id="block" class="p" x="60" y="90" width="80" height="115" rx="3"/>
+<rect id="head" class="p" x="55" y="50" width="90" height="40" rx="3"/>
+<g id="valves"><rect class="p" x="78" y="66" width="6" height="30"/><rect class="p" x="116" y="66" width="6" height="30"/></g>
+<rect id="plug" class="p" x="97" y="26" width="6" height="30"/>
+<rect id="piston" class="p" x="66" y="140" width="68" height="20"/>
+<circle id="crank" class="p" cx="100" cy="225" r="14"/><circle id="dot" cx="100" cy="213" r="3" fill="var(--ac)"/>
+<g id="s-turbo"><circle class="p" cx="190" cy="70" r="17"/><text x="184" y="73">Turbo</text></g>
+<g id="s-ic"><rect class="p" x="6" y="58" width="36" height="24" rx="3"/><text x="10" y="73">Interc.</text></g>
+<text x="12" y="105">admission</text><text x="148" y="105">échappement</text><text x="68" y="135">piston</text><text x="108" y="30">bougie</text>
+</svg></div>
+<div class="card"><h2>Résultats du moteur</h2><div class="stats" id="stats-e"></div></div></div>
+<div class="card"><h2>Courbes couple et puissance</h2><canvas id="cv1"></canvas></div>
+<div class="card"><h2>Diagnostic</h2><div id="errs"></div></div>
+</section>
+<section id="aero">
+<div class="g2"><div class="card"><h2>Châssis et carrosserie</h2>
+<div id="ctl-a"></div></div>
+<div class="card"><h2>Pièces aéro</h2>
+<label class="ck"><input type="checkbox" id="wing"> Aileron arrière (appui, plus de traînée)</label>
+<label class="ck"><input type="checkbox" id="diff"> Diffuseur arrière</label>
+<label class="ck"><input type="checkbox" id="floor"> Fond plat</label>
+<label class="ck"><input type="checkbox" id="wheels"> Jantes carénées</label>
+<p style="color:var(--mu);font-size:.85rem">Le moteur de l’onglet précédent alimente ces calculs. Transmission idéale supposée (rendement 88 %).</p></div></div>
+<div class="card"><h2>Performances</h2><div class="stats" id="stats-a"></div></div>
+<div class="card"><h2>Puissance demandée selon la vitesse</h2><canvas id="cv2"></canvas></div>
+</section>
+<section id="outils">
+<div class="g2"><div class="card"><h2>Convertisseur</h2>
+<input type="number" id="cv-in" value="100" step="any"> <select id="cv-t"><option value="1.3596">kW → ch</option><option value="0.7355">ch → kW</option><option value="0.7376">Nm → lb·ft</option><option value="0.6214">km/h → mph</option><option value="3.6">m/s → km/h</option><option value="0.001">cm³ → L</option></select>
+<p>Résultat : <b id="cv-out"></b></p></div>
+<div class="card"><h2>Vitesse par rapport de boîte</h2>
+<label class="r">Rapport final <input type="number" id="fd" value="3.9" step=".05" style="width:80px"></label>
+<label class="r">Diamètre de roue (mm) <input type="number" id="tyre" value="640" style="width:80px"></label>
+<div class="scroll"><table id="gears"></table></div></div></div>
+<div class="card"><h2>Rapports de la voiture</h2><div class="stats" id="stats-t"></div></div>
+</section></main>
+<footer class="bar"><span id="b-n"></span><span id="b-w"></span><span id="b-p"></span><span id="b-v"></span></footer>
+<div class="dlg" id="man" hidden><h2>Manuel d’utilisation <button class="btn" id="xman" style="float:right">Fermer</button></h2>
+<details open><summary>Les 4 temps</summary><p>Admission (le piston descend et aspire l’air), compression (il remonte), combustion (l’étincelle pousse le piston) et échappement (les gaz sortent). Un cycle = deux tours de vilebrequin.</p></details>
+<details><summary>Cylindrée</summary><p>Volume balayé par les pistons : nombre de cylindres × π/4 × alésage² × course. Plus elle est grande, plus il y a d’air et donc de carburant à brûler.</p></details>
+<details><summary>Taux de compression</summary><p>Rapport entre le volume du cylindre piston en bas et en haut. Plus il est haut, meilleur est le rendement, mais plus le risque de cliquetis augmente.</p></details>
+<details><summary>Cliquetis</summary><p>Le mélange s’enflamme tout seul avant l’étincelle. Les chocs abîment piston et culasse. L’E85 et l’intercooler le retardent.</p></details>
+<details><summary>Couple et puissance</summary><p>Le couple (Nm) est la force de rotation. La puissance = couple × vitesse de rotation. Le couple fait la reprise, la puissance fait la vitesse maxi.</p></details>
+<details><summary>Rendement volumétrique</summary><p>Part de l’air théorique que le moteur remplit vraiment. Il est maximal à un régime précis, d’où la forme en cloche du couple. Cames sport : pic plus haut, bas régime plus faible.</p></details>
+<details><summary>Turbo et intercooler</summary><p>Le turbo gave le moteur d’air sous pression grâce aux gaz d’échappement. L’air comprimé chauffe : l’intercooler le refroidit, donc plus d’air et moins de cliquetis.</p></details>
+<details><summary>Vitesse moyenne du piston</summary><p>2 × course × régime. Au-delà de 22 à 25 m/s, la friction et les contraintes mécaniques deviennent dangereuses pour un moteur de série.</p></details>
+<details><summary>Aérodynamisme</summary><p>La traînée vaut ½ × ρ × Cx × S × v². Elle croît avec le carré de la vitesse, et la puissance qu’elle absorbe avec le cube. Doubler la vitesse maxi demande donc huit fois la puissance.</p></details>
+<details><summary>Appui aérodynamique</summary><p>Une aile ou un diffuseur plaque la voiture au sol, ce qui aide en virage, mais augmente la traînée et la consommation.</p></details>
+<details><summary>Résistance au roulement</summary><p>Force des pneus = Crr × masse × g. Elle domine à basse vitesse, la traînée prend le relais ensuite.</p></details>
+<h2 style="margin-top:12px">Crédits</h2><p style="color:var(--mu);font-size:.85rem">BMW M3 E30 : Martin Trafas (Bexxie), licence CC BY 4.0, via Sketchfab.</p></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+const $=i=>document.getElementById(i),V=i=>+$(i).value,K=i=>$(i).checked;
+const CE=[["cyl","Cylindres",3,12,1,4,""],["bore","Alésage",60,110,1,93,"mm"],["stroke","Course",60,110,1,84,"mm"],["cr","Taux de compression",8,14,.1,10.5,":1"],["rpm","Régime maxi",5000,10000,100,7000,"tr/min"],["boost","Pression turbo",.2,2,.1,.8,"bar"],["vang","Angle du V",40,120,5,90,"°"]];
+const CA=[["mass","Masse",700,2500,10,1200,"kg"],["area","Surface frontale",1.4,3,.05,1.95,"m²"],["cd","Cx de base",.2,.45,.01,.35,""],["crr","Résistance au roulement",.008,.02,.001,.011,""]];
+function mk(box,defs){$(box).innerHTML=defs.map(d=>`<label class="r">${d[1]} <b id="o-${d[0]}"></b><input type="range" id="${d[0]}" min="${d[2]}" max="${d[3]}" step="${d[4]}" value="${d[5]}"></label>`).join("")}
+mk("ctl-e",CE);mk("ctl-a",CA);
+const f=(x,n=0)=>x.toFixed(n).replace(".",",");
+function eng(){const n=V("cyl"),b=V("bore"),s=V("stroke"),cr=V("cr"),rm=V("rpm"),t=K("turbo"),bo=t?V("boost"):0,ic=K("ic");
+const vd=n*Math.PI/4*b*b*s/1e6,ki=cr+4*bo*(ic?.7:1),kl=($("fuel").value=="e85"?17:13)+(K("di")?1:0),knock=ki>kl;
+const eff=(1-Math.pow(cr,-.4))/(1-Math.pow(10,-.4)),pr=1+bo*(ic?.95:.85),md=(K("filt")?1.02:1)*(K("exh")?1.03:1),pk=Math.min(.62*rm*(K("cams")?1.12:1),.9*rm);
+const pts=[];let tm=[0,0],pm=[0,0];
+for(let r=1000;r<=rm;r+=250){const x=(r-pk)/(.4*rm);let ve=.72+.28*Math.exp(-x*x);if(K("cams")&&r<.4*rm)ve*=.9;
+const bm=13*eff*pr*md*ve*(knock?.88:1)-(.7+.9*(r/rm)**2),T=Math.max(0,bm*1e5*(vd/1000)/(4*Math.PI)),P=T*r*Math.PI/30/1000;
+pts.push([r,T,P]);if(T>tm[0])tm=[T,r];if(P>pm[0])pm=[P,r]}
+return{n,b,s,cr,rm,vd,ki,kl,knock,bo,t,ic,pts,tm,pm,mps:2*s/1000*rm/60,ratio:b/s}}
+function check(e){const L=[];
+if(e.knock)L.push(["bad","Cliquetis",`L’indice de compression effective (${f(e.ki,1)}) dépasse la limite du carburant (${f(e.kl)}). Le mélange s’auto-enflamme avant l’étincelle et martèle le piston. Le calcul retarde l’allumage (−12 % de couple). Baissez le taux de compression ou la pression turbo, ajoutez un intercooler ou une injection directe, ou passez à l’E85.`,["plug","piston","head"]]);
+if(e.mps>25)L.push(["bad","Vitesse du piston excessive",`${f(e.mps,1)} m/s au régime maxi, au-delà de 25 m/s les segments et les bielles cassent. Réduisez la course ou le régime maxi.`,["piston","crank"]]);
+else if(e.mps>21)L.push(["warn","Vitesse du piston élevée",`${f(e.mps,1)} m/s : usure rapide au-dessus de 21 m/s pour un moteur de série. Une course plus courte aide.`,["piston"]]);
+if(e.ratio<.85&&e.rm>7000)L.push(["warn","Course trop longue pour ce régime",`Alésage/course = ${f(e.ratio,2)} : les soupapes sont trop petites pour bien respirer à haut régime. Augmentez l’alésage ou baissez le régime maxi.`,["valves","block"]]);
+if(K("cams")&&e.rm<6000)L.push(["warn","Cames sport peu utiles",`Elles déplacent le couple vers le haut du compte-tours, mais le régime maxi est à ${e.rm} tr/min : vous perdez en bas régime sans rien gagner en haut.`,["valves"]]);
+if(e.ic&&!e.t)L.push(["warn","Intercooler sans turbo",`Il refroidit l’air comprimé par le turbo. Sans turbo, il ne sert à rien et gêne le débit d’air.`,["ic"]]);
+if(e.t&&e.bo>1.4)L.push(["warn","Pression turbo très élevée",`${f(e.bo,1)} bar demande des pistons et des bielles forgés, sinon le bloc risque de casser.`,["piston","block","turbo"]]);
+if(!L.length)L.push(["ok","Aucune erreur détectée","Les réglages sont cohérents. Essayez d’augmenter la compression ou la pression turbo pour voir les limites."]);
+return L}
+const P=i=>$(i=="turbo"||i=="ic"?"s-"+i:i);function ids(){return["block","head","valves","plug","piston","crank","turbo","ic"]}
+function chart(cv,S,xm,ym,xl){const d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*d;cv.height=h*d;const c=cv.getContext("2d");c.scale(d,d);
+const cs=getComputedStyle(document.documentElement),mu=cs.getPropertyValue("--mu").trim(),bd=cs.getPropertyValue("--bd").trim(),L=40,B=22,T=8,R=8;c.font="11px sans-serif";c.lineWidth=1;
+for(let i=0;i<=4;i++){const y=T+(h-T-B)*i/4;c.strokeStyle=bd;c.beginPath();c.moveTo(L,y);c.lineTo(w-R,y);c.stroke();c.fillStyle=mu;c.fillText(Math.round(ym*(1-i/4)),2,y+4);const x=L+(w-L-R)*i/4;c.fillText(Math.round(xm*i/4),x-8,h-6)}
+S.forEach((s,k)=>{c.strokeStyle=cs.getPropertyValue(s.c).trim();c.lineWidth=2;c.beginPath();s.p.forEach(([x,y],i)=>{const X=L+(w-L-R)*x/xm,Y=T+(h-T-B)*(1-y/ym);i?c.lineTo(X,Y):c.moveTo(X,Y)});c.stroke();c.fillStyle=c.strokeStyle;c.fillText(s.n,L+8+k*130,T+12)});c.fillStyle=mu;c.fillText(xl,w-80,h-6)}
+function aero(e){const cd=V("cd")+(K("wing")?.03:0)+(K("diff")?.005:0)-(K("floor")?.015:0)-(K("wheels")?.005:0),cl=(K("wing")?.25:0)+(K("diff")?.2:0)+(K("floor")?.05:0),A=V("area"),m=V("mass"),crr=V("crr"),rho=1.2,g=9.81,Pw=e.pm[0]*1000*.88;
+const need=v=>.5*rho*cd*A*v**3+crr*m*g*v;let lo=1,hi=150;for(let i=0;i<60;i++){const mid=(lo+hi)/2;need(mid)<Pw?lo=mid:hi=mid}
+let v=1,t=0;const dt=.01;while(v<27.78&&t<60){const F=Math.min(Pw/v,.8*m*g)-.5*rho*cd*A*v*v-crr*m*g,a=F/m;if(a<=.01){t=NaN;break}v+=a*dt;t+=dt}
+return{cd,cl,A,m,crr,rho,g,Pw,vmax:lo*3.6,t100:t+.5,need}}
+function render(){
+CE.concat(CA).forEach(d=>{const o=$("o-"+d[0]);if(o)o.textContent=f(V(d[0]),d[4]<1?(d[4]<.01?3:d[4]<.1?2:1):0)+" "+d[6]});
+$("ctl-e").querySelector("#boost").disabled=!K("turbo");$("vang").disabled=$("lay").value!="v";
+const e=eng(),L=check(e);
+ids().forEach(i=>P(i).classList.remove("bad","warn"));P("turbo").style.display=e.t?"":"none";P("ic").style.display=K("ic")?"":"none";
+L.forEach(x=>(x[3]||[]).forEach(i=>{const el=P(i);if(el&&!el.classList.contains("bad"))el.classList.add(x[0])}));
+$("errs").innerHTML=L.map(x=>`<div class="err ${x[0]}"><b>${x[1]}</b>${x[2]}${x[3]?`<br><small>Où : ${x[3].map(i=>({block:"bloc",head:"culasse",valves:"soupapes",plug:"bougie",piston:"piston",crank:"vilebrequin",turbo:"turbo",ic:"intercooler"}[i])).join(", ")} (surligné sur le schéma)</small>`:""}</div>`).join("");
+const hp=e.pm[0]*1.3596;
+$("stats-e").innerHTML=[["Cylindrée",f(e.vd,2)+" L"],["Couple maxi",f(e.tm[0])+" Nm à "+f(e.tm[1])],["Puissance maxi",f(hp)+" ch ("+f(e.pm[0])+" kW) à "+f(e.pm[1])],["Vitesse piston",f(e.mps,1)+" m/s"],["Alésage/course",f(e.ratio,2)],["Puissance/litre",f(hp/e.vd)+" ch/L"]].map(x=>`<div class="st"><small>${x[0]}</small><strong>${x[1]}</strong></div>`).join("");
+chart($("cv1"),[{p:e.pts.map(p=>[p[0],p[1]]),c:"--ac",n:"Couple (Nm)"},{p:e.pts.map(p=>[p[0],p[2]*1.3596]),c:"--c2",n:"Puissance (ch)"}],e.rm,Math.max(...e.pts.map(p=>Math.max(p[1],p[2]*1.3596)))*1.1,"tr/min");
+const a=aero(e);
+$("stats-a").innerHTML=[["Vitesse maxi",f(a.vmax)+" km/h"],["0 à 100 km/h",isNaN(a.t100)?"non atteint":f(a.t100,1)+" s"],["Cx effectif",f(a.cd,3)],["SCx",f(a.cd*a.A,2)+" m²"],["Traînée à 130 km/h",f(.5*a.rho*a.cd*a.A*36.1**2)+" N"],["Appui à 200 km/h",f(.5*a.rho*a.cl*a.A*55.6**2/a.g)+" kg"],["Consommation à 130",f(need130(a)/.88/.28/9*100/130,1)+" L/100"],["Poids/puissance",f(a.m/hp,1)+" kg/ch"]].map(x=>`<div class="st"><small>${x[0]}</small><strong>${x[1]}</strong></div>`).join("");
+const xm=Math.ceil(a.vmax*1.15/10)*10,pts=[];for(let k=0;k<=xm;k+=5)pts.push([k,a.need(k/3.6)/1000]);
+chart($("cv2"),[{p:pts,c:"--ac",n:"Demandée (kW)"},{p:[[0,a.Pw/1000],[xm,a.Pw/1000]],c:"--c2",n:"Disponible (kW)"}],xm,Math.max(a.Pw/1000,pts[pts.length-1][1])*1.1,"km/h");
+tools(e,hp,a)}
+function need130(a){return a.need(130/3.6)/1000*3.6/3.6}
+function tools(e,hp,a){const G=[3.6,2.1,1.45,1.1,.9,.75],fd=V("fd"),D=V("tyre")/1000;
+$("gears").innerHTML="<tr><th>Rapport</th><th>Vitesse au régime maxi</th></tr>"+G.map((g,i)=>`<tr><td>${i+1} (${f(g,2)})</td><td>${f(e.rm*Math.PI*D*.06/(g*fd))} km/h</td></tr>`).join("");
+const c=V("cv-in")*+$("cv-t").value;$("cv-out").textContent=f(c,2);
+$("stats-t").innerHTML=[["Poids/puissance",f(a.m/hp,1)+" kg/ch"],["Puissance/tonne",f(hp/a.m*1000)+" ch/t"],["Puissance aux roues",f(a.Pw/1000)+" kW"],["Cylindrée",f(e.vd*1000)+" cm³"]].map(x=>`<div class="st"><small>${x[0]}</small><strong>${x[1]}</strong></div>`).join("")}
+document.addEventListener("input",render);
+$("tabs").addEventListener("click",ev=>{const t=ev.target.dataset.t;if(!t)return;document.body.dataset.mode=t=="aerolab"?"aero":"build";document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==(t=="aerolab"?"atelier":t)));document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t==t));render()});
+addEventListener("resize",render);render();
+const ENG=[{n:"Moteur simulé (onglet Moteur)",sim:1,d:[.7,.5,.5],c:0x868e96,s:"box"},{n:"Aspirateur",P:1.8,T:.6,R:30000,m:6,d:[.4,.3,.3],c:0xd6336c,s:"cyl"},{n:"Moteur électrique",P:150,T:300,R:15000,m:80,d:[.5,.4,.4],c:0x1c7ed6,s:"cyl"},{n:"Tondeuse",P:3,T:8,R:3000,m:15,d:[.45,.4,.4],c:0x2b8a3e,s:"box"},{n:"Perceuse",P:.7,T:2,R:2500,m:2,d:[.25,.1,.1],c:0xf59f00,s:"box"},{n:"Hamster dans une roue",P:.01,T:.5,R:150,m:.2,d:[.3,.3,.1],c:0xc08457,s:"cyl"},{n:"Turbine d’avion",P:2000,T:3000,R:20000,m:1500,d:[1.2,.9,.9],c:0xadb5bd,s:"cyl"}];
+const BODY=[];
+const M3={key:"m3e30",url:"bmw-m3-e30.glb",rot:Math.PI/2,paint:"BMW_E30_M3_PAINT",glass:"BMW_E30_M3_WINDOWS"};
+BODY.push({n:"BMW M3 E30",cd:.35,A:1.95,k:1200,t:"coupe",m:850,d:[4.35,1.68,1.37],c:0xd9480f,mdl:{...M3}});
+const GB=[{n:"Manuelle 5 rapports",g:[3.6,2.1,1.4,1,.8],m:50,c:0x868e96},{n:"Manuelle 6 rapports",g:[3.6,2.1,1.45,1.1,.9,.75],m:55,c:0x868e96},{n:"Prise directe (1 rapport)",g:[1],m:5,c:0x868e96},{n:"Variateur continu",g:Array.from({length:12},(_,i)=>3.5*Math.pow(.5/3.5,i/11)),m:60,c:0x868e96}];
+const LB={m:["Puissance (kW)","Couple maxi (Nm)","Régime maxi (tr/min)","Masse (kg)","Longueur (m)","Diamètre (m)"],c:["Cx","Surface frontale (m²)","Masse (kg)","Longueur (m)","Largeur (m)","Hauteur (m)"],b:["Rapports (ex : 3.5,2,1.2)","Masse (kg)","","","",""]};
+$("a3f2").innerHTML=[0,1,2,3,4,5].map(i=>`<label class="r" id="l${i}">x <input type="text" id="n${i}" style="width:90px"></label>`).join("");
+function lab(){LB[$("a3c").value].forEach((t,i)=>{$("l"+i).firstChild.textContent=t+" ";$("l"+i).style.display=t?"":"none"})}
+function fill(){[["a3e",ENG],["a3b",BODY],["a3g",GB]].forEach(([id,A])=>{const s=$(id),v=s.value;s.innerHTML=A.map((x,i)=>`<option value="${i}">${x.n.replace(/</g,"&lt;")}</option>`).join("");if(v)s.value=v})}
+fill();lab();$("a3c").addEventListener("change",lab);
+$("a3add").onclick=()=>{const c=$("a3c").value,n=$("a3n").value||"Objet",N=i=>parseFloat($("n"+i).value)||0,col=parseInt($("a3col").value.slice(1),16);let A,id;
+if(c=="m"){A=ENG;id="a3e";A.push({n,P:N(0),T:N(1),R:N(2)||5000,m:N(3)||10,d:[N(4)||.4,N(5)||.3,N(5)||.3],c:col,s:"cyl"})}
+else if(c=="c"){A=BODY;id="a3b";A.push({n,cd:N(0)||.5,A:N(1)||1.5,m:N(2)||50,d:[N(3)||2,N(4)||1,N(5)||1],c:col,k:$("a3m").files[0]?(N(2)||50)+350:void 0,mdl:$("a3m").files[0]?{key:"u"+Date.now(),url:URL.createObjectURL($("a3m").files[0])}:null})}
+else{A=GB;id="a3g";const g=$("n0").value.split(",").map(parseFloat).filter(x=>x>0);A.push({n,g:g.length?g:[1],m:N(1)||20,c:col})}
+fill();$(id).value=A.length-1;r3()};
+function tq(it,r,e){if(it.sim){if(r>e.rm)return 0;const k=Math.max(0,(r-1000)/250),i=Math.min(Math.floor(k),e.pts.length-1),j=Math.min(i+1,e.pts.length-1);return e.pts[i][1]+(e.pts[j][1]-e.pts[i][1])*(k-i)}
+return r>it.R?0:Math.min(it.T,it.P*1000/Math.max(1,r*Math.PI/30))}
+function pick(){return{e:eng(),en:ENG[+$("a3e").value],bo:BODY[+$("a3b").value],gb:GB[+$("a3g").value],q:V("a3q"),fd:V("a3f")}}
+function perf(){const{e,en,bo,gb,q,fd}=pick(),R=.32,rho=1.2,g=9.81,m=bo.m+(en.sim?60+45*e.vd:en.m)*q+gb.m+240,rmx=en.sim?e.rm:en.R;
+const F=v=>{let b=0;for(const gr of gb.g){const r=v/R*gr*fd*30/Math.PI;if(r>rmx)continue;const x=.88*q*tq(en,r,e)*gr*fd/R;if(x>b)b=x}return Math.min(b,.8*m*g)},res=v=>.5*rho*bo.cd*bo.A*v*v+.012*m*g;
+let P=0,Tm=0;for(let k=1;k<=100;k++){const r=rmx*k/100,T=q*tq(en,r,e);Tm=Math.max(Tm,T);P=Math.max(P,T*r*Math.PI/30/1000)}
+const st=F(.3)>res(.3);let vm=0;if(st)for(let v=.3;v<120;v+=.1){if(F(v)>res(v))vm=v;else break}
+let v=.3,t=0;if(st)while(v<27.78&&t<120){const a=(F(v)-res(v))/m;if(a<=.001){t=NaN;break}v+=a*.02;t+=.02}
+return{m,P,Tm,st,vm,t:st?t:NaN,F0:F(.3),R0:res(.3),lim:st&&vm<119&&F(vm+.3)<1}}
+let R3,SC,CAM,GR,ang=.8,el=.35,dist=9,lb=-1;
+function init3(){if(R3)return;const cv=$("c3");R3=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true});R3.outputEncoding=THREE.sRGBEncoding;R3.toneMapping=THREE.ACESFilmicToneMapping;SC=new THREE.Scene();try{SC.environment=new THREE.PMREMGenerator(R3).fromScene(new THREE.RoomEnvironment()).texture}catch(e){}CAM=new THREE.PerspectiveCamera(45,1,.1,200);
+SC.add(new THREE.AmbientLight(0xffffff,.45));const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(5,8,4);SC.add(dl);SC.add(new THREE.GridHelper(40,40,0x888888,0x888888));
+let dn=null;cv.addEventListener("pointerdown",e=>{dn=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)});
+cv.addEventListener("pointermove",e=>{if(!dn)return;ang-=(e.clientX-dn[0])*.01;el=Math.max(.05,Math.min(1.4,el+(e.clientY-dn[1])*.01));dn=[e.clientX,e.clientY];draw3()});
+cv.addEventListener("pointerup",()=>dn=null);cv.addEventListener("wheel",e=>{e.preventDefault();dist=Math.max(3,Math.min(60,dist+e.deltaY*.01));draw3()},{passive:false})}
+function mesh(it,col,op){const d=it.d,G=it.s=="cyl"?new THREE.CylinderGeometry(d[1]/2,d[1]/2,d[0],20):new THREE.BoxGeometry(d[0],d[2],d[1]),m=new THREE.Mesh(G,new THREE.MeshLambertMaterial({color:col,transparent:op<1,opacity:op}));if(it.s=="cyl")m.rotation.z=Math.PI/2;return m}
+let xr=0;const mat=c=>new THREE.MeshPhongMaterial({color:c,shininess:40});
+const TY={hatch:[.1,.68,.34,.16,.52],sedan:[.14,.62,.3,.28,.52],coupe:[.12,.58,.38,.42,.5],sport:[.2,.58,.45,.42,.48],suv:[.08,.72,.22,.1,.56],van:[.04,.8,.16,.04,.5],retro:[.14,.66,.3,.35,.56],wedge:[.05,.85,.8,.05,.46],f1:[.35,.6,.5,.4,.62]};
+function loft(n,fn,mt,vc){const M=28,P=[],I=[],C=[];
+for(let i=0;i<=n;i++){const s=fn(i/n);for(let j=0;j<M;j++){const a=j/M*6.2832,c=Math.cos(a),d=Math.sin(a),k=2/s.e;P.push(s.x,(s.y0+s.y1)/2+(s.y1-s.y0)/2*Math.sign(d)*Math.pow(Math.abs(d),k),s.w*Math.sign(c)*Math.pow(Math.abs(c),k));if(vc){const t=Math.max(0,Math.min(1,(d-.35)/.3)),cl=vc[1].clone().lerp(vc[0],t);C.push(cl.r,cl.g,cl.b)}}}
+for(let i=0;i<n;i++)for(let j=0;j<M;j++){const a=i*M+j,b=i*M+(j+1)%M;I.push(a,b,a+M,b,b+M,a+M)}
+const G=new THREE.BufferGeometry();G.setAttribute("position",new THREE.Float32BufferAttribute(P,3));if(vc)G.setAttribute("color",new THREE.Float32BufferAttribute(C,3));G.setIndex(I);G.computeVertexNormals();return new THREE.Mesh(G,mt)}
+function car3(bo,op){const g=new THREE.Group(),L=bo.d[0],Wh=bo.d[1]/2*(bo.t=="f1"?.42:1),H=bo.d[2],y0=.27,[xa,xb,cf,cr,bf]=TY[bo.t]||TY.hatch,belt=y0+bf*(H-y0),
+pm=new THREE.MeshStandardMaterial({color:bo.c,metalness:.45,roughness:.3,transparent:op<1,opacity:op,side:THREE.DoubleSide}),
+gm=new THREE.MeshStandardMaterial({vertexColors:true,metalness:.3,roughness:.12,transparent:op<1,opacity:Math.min(.85,op+.25),side:THREE.DoubleSide}),
+sm=t=>t*t*(3-2*t),rd=x=>{const q=Math.max(0,.1-x,x-.9)/.1;return Math.sqrt(Math.max(.01,1-q*q))};
+g.add(loft(40,u=>{const h=(Math.max(0,u-.8)/.2)**2*.13*H+(Math.max(0,.08-u)/.08)*.04;return{x:(u-.5)*L,w:Wh*rd(u),y0,y1:Math.max(y0+.12,belt-h),e:5}},pm));
+g.add(loft(30,u=>{const t=Math.min(sm(Math.min(1,u/cr)),sm(Math.min(1,(1-u)/cf)));return{x:(xa+u*(xb-xa)-.5)*L,w:Wh*.86*(.8+.2*Math.sqrt(t)),y0:belt-.05,y1:belt-.05+(H-belt+.05)*t+.001,e:3}},gm,[new THREE.Color(bo.c),new THREE.Color(0x1b2733)]));
+const hl=new THREE.MeshBasicMaterial({color:0xfff2b0}),tl=new THREE.MeshBasicMaterial({color:0xff3b30});
+[1,-1].forEach(z=>{const a=new THREE.Mesh(new THREE.BoxGeometry(.06,.09,Wh*.3),hl);a.position.set(L/2-.04,belt-.14,z*Wh*.68);g.add(a);const b=new THREE.Mesh(new THREE.BoxGeometry(.05,.08,Wh*.3),tl);b.position.set(-L/2+.04,belt-.14,z*Wh*.68);g.add(b)});
+if(bo.t=="f1"){const w1=new THREE.Mesh(new THREE.BoxGeometry(.45,.04,bo.d[1]*.95),pm);w1.position.set(L*.46,.15,0);const w2=new THREE.Mesh(new THREE.BoxGeometry(.4,.04,bo.d[1]*.8),pm);w2.position.set(-L*.46,.95,0);g.add(w1,w2)}
+return g}
+function wheel(x,z){const g=new THREE.Group();g.add(new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.26,24),mat(0x15181c)),new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.28,16),mat(0xb8c0c8)));g.rotation.x=Math.PI/2;g.position.set(x,.32,z);return g}
+function eng3(en){const g=new THREE.Group(),d=en.d;
+if(en.sim){g.add(new THREE.Mesh(new THREE.BoxGeometry(d[0],d[2]*.7,d[1]),mat(0x6b747d)));const n=V("cyl"),pw=d[0]/n;for(let i=0;i<n;i++){const c=new THREE.Mesh(new THREE.CylinderGeometry(pw*.35,pw*.35,d[2]*.35,14),mat(0xd9480f));c.position.set(-d[0]/2+pw*(i+.5),d[2]*.5,0);g.add(c)}}
+else{g.add(mesh(en,en.c,1));const sh=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,d[0]+.3,8),mat(0xcccccc));sh.rotation.z=Math.PI/2;g.add(sh)}
+return g}
+const MD={},ML={};
+function getM(bo){const k=bo.mdl.key;if(MD[k])return MD[k];if(!ML[k]){ML[k]=1;if(!THREE.GLTFLoader||!THREE.DRACOLoader){ML[k]=2;return null}const ld=new THREE.GLTFLoader(),dr=new THREE.DRACOLoader();dr.setDecoderPath("https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/gltf/");ld.setDRACOLoader(dr);ld.load(bo.mdl.url,g=>{MD[k]=g.scene;r3()},undefined,e=>{ML[k]=2;console.warn("Chargement du modèle 3D impossible",e);r3()})}return null}
+function fit(src,bo,op){const m=src.clone(true),md=bo.mdl;m.rotation.y=md.rot||0;m.updateMatrixWorld(true);let bb=new THREE.Box3().setFromObject(m),z=bb.getSize(new THREE.Vector3());
+if(z.z>z.x)m.rotation.y-=Math.PI/2;if(md.flip)m.rotation.y+=Math.PI;m.updateMatrixWorld(true);bb=new THREE.Box3().setFromObject(m);bb.getSize(z);
+const s=bo.d[0]/z.x,c=bb.getCenter(new THREE.Vector3()),g=new THREE.Group();g.add(m);m.position.set(-c.x,-bb.min.y,-c.z);g.scale.setScalar(s);
+m.traverse(o=>{if(o.isMesh){o.material=o.material.clone();if(md.paint&&o.material.name==md.paint)o.material.color.set(bo.c);if(md.glass&&o.material.name==md.glass){o.material.transparent=true;o.material.opacity=.35;o.material.color.set(0x111a22)}if(op<1){o.material.transparent=true;o.material.opacity=Math.min(o.material.opacity,op)}}});return g}
+function mstat(bo){const e=$("mst");if(evw&&!pick().en.sim){e.hidden=false;$("mbt").hidden=true;$("mtx").textContent="La vue « Moteur seul » affiche le moteur simulé (réglages dans Personnalisation), pas la pièce sélectionnée.";return}if(!bo.mdl||MD[bo.mdl.key]){e.hidden=true;return}e.hidden=false;const bad=ML[bo.mdl.key]==2;$("mbt").hidden=!bad;
+$("mtx").textContent=bad?(location.protocol=="file:"?"Le navigateur bloque le chargement du modèle quand la page est ouverte en double-cliquant sur le fichier. Publie le site sur GitHub Pages, ou choisis le fichier .glb ici.":"Modèle introuvable : vérifie que le fichier bmw-m3-e30.glb est dans le même dossier que index.html, ou choisis-le ici."):"Chargement du modèle 3D…"}
+function build3(){const{en,bo,gb,q}=pick();if(GR)SC.remove(GR);GR=new THREE.Group();AP=null;EVU=null;const L=bo.d[0],W=bo.d[1];
+if(lb!=$("a3b").value){lb=$("a3b").value;dist=Math.max(4,L*1.1+1.5)}
+if(evw&&document.body.dataset.mode!="aero"){const ev=engView();GR.add(ev);EVU=ev.userData.upd;tg=ev.userData.tg;if(evk!=ev.userData.key){evk=ev.userData.key;dist=ev.userData.dist}SC.add(GR);return}tg=.7;
+const md=bo.mdl&&getM(bo),am=document.body.dataset.mode=="aero",op=am?1:xr?.42:1;let car;if(md)car=fit(md,bo,op);else if(bo.k)car=car3(bo,op);else{car=mesh({d:bo.d,s:"box"},bo.c,xr?.35:1);car.position.y=.3+bo.d[2]/2}GR.add(car);
+const wz=W/2-(bo.t=="f1"?.05:.07);if(!md){
+[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,c])=>GR.add(wheel(a*L*.31,c*wz)));
+if(bo.k&&bo.t!="f1")[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,c])=>{const d=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.02,24),mat(0x0b0d10));d.rotation.x=Math.PI/2;d.position.set(a*L*.31,.32,c*W/2);GR.add(d)});
+[1,-1].forEach(a=>{const ax=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,2*wz,8),mat(0x555d66));ax.rotation.x=Math.PI/2;ax.position.set(a*L*.31,.32,0);GR.add(ax)})}
+GR.add(addons(bo));if(am){const F=flow();if(K("apr"))paint(car,F);if(K("asl"))GR.add(streams(bo,F));SC.add(GR);return}
+const ex=L*.25;for(let i=0;i<q;i++){const m=eng3(en);m.position.set(ex,.32+en.d[2]/2,(i-(q-1)/2)*(en.d[1]+.05));if(bo.k&&!md){const ty=TY[bo.t]||TY.hatch,lim=.27+ty[4]*(bo.d[2]-.27)-.04;m.updateMatrixWorld(true);let bb=new THREE.Box3().setFromObject(m);if(bb.max.y>lim){m.scale.setScalar(Math.max(.3,(lim-.27)/(bb.max.y-bb.min.y)));m.updateMatrixWorld(true);bb=new THREE.Box3().setFromObject(m);m.position.y+=.28-bb.min.y}}GR.add(m)}
+const gx=ex-en.d[0]/2-.4,gm=new THREE.Mesh(new THREE.CylinderGeometry(.14,.18,.7,16),mat(gb.c));gm.rotation.z=Math.PI/2;gm.position.set(gx,.47,0);GR.add(gm);
+const len=gx-.35+L*.31;if(len>.05){const ds=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,len,8),mat(0x555d66));ds.rotation.z=Math.PI/2;ds.position.set(-L*.31+len/2,.42,0);GR.add(ds)}
+SC.add(GR)}
+function draw3(){const cv=$("c3"),w=cv.clientWidth,h=cv.clientHeight;R3.setPixelRatio(devicePixelRatio||1);R3.setSize(w,h,false);CAM.aspect=w/h;CAM.updateProjectionMatrix();
+CAM.position.set(dist*Math.cos(el)*Math.sin(ang),tg+dist*Math.sin(el),dist*Math.cos(el)*Math.cos(ang));CAM.lookAt(0,tg,0);R3.render(SC,CAM)}
+function r3(){const r=perf();bar(r);if(!$("atelier").classList.contains("on"))return;init3();build3();draw3();const p=pick();props(p,r);plist();mstat(p.bo);aeroUI();go();
+$("o-a3q").textContent=p.q;$("o-a3f").textContent=f(p.fd,1)+":1";
+$("st3").innerHTML=[["Masse totale",f(r.m)+" kg"],["Puissance max",f(r.P,r.P<10?2:0)+" kW"],["Force au départ",f(r.F0)+" N"],["Vitesse maxi",r.st?f(r.vm*3.6)+" km/h":"à l’arrêt"],["0 à 100 km/h",isNaN(r.t)?"impossible":f(r.t,1)+" s"]].map(x=>`<div class="st"><small>${x[0]}</small><strong>${x[1]}</strong></div>`).join("");
+const L=[];
+if(!r.st)L.push(["bad","La voiture ne démarre pas",`À l’arrêt, les roues poussent avec ${f(r.F0,1)} N alors que le roulement oppose ${f(r.R0)} N. Le moteur tourne vite mais manque de couple. Allongez le rapport de pont pour démultiplier, ajoutez des moteurs, ou choisissez une carrosserie plus légère.`]);
+else{if(r.lim)L.push(["warn","Vitesse limitée par le régime moteur",`À ${f(r.vm*3.6)} km/h, le moteur atteint son régime maxi dans tous les rapports. Raccourcissez le rapport de pont (valeur plus basse) pour aller plus vite.`]);
+else L.push(["ok","Vitesse limitée par la traînée",`À ${f(r.vm*3.6)} km/h, la puissance disponible est entièrement absorbée par l’air et les pneus. Réduisez le Cx ou ajoutez de la puissance.`]);
+if(isNaN(r.t))L.push(["warn","100 km/h jamais atteints","La force disponible devient inférieure à la résistance avant 100 km/h."])}
+$("er3").innerHTML=L.map(x=>`<div class="err ${x[0]}"><b>${x[1]}</b>${x[2]}</div>`).join("")}
+document.addEventListener("input",r3);$("tabs").addEventListener("click",()=>setTimeout(r3,0));addEventListener("resize",r3);
+
+
+/*AERO*/
+const mm=(c,m,r)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r}),cyl=(r,h,m,s=20)=>new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,s),m),box=(w,h,d,m)=>new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m),at=(o,x,y,z,rx=0,rz=0)=>{o.position.set(x,y,z);o.rotation.x=rx;o.rotation.z=rz;return o},ry=o=>{o.rotation.y=Math.PI/2;return o};
+let evw=0,evk="",tg=.7,EVU=null,AP=null,alive=0,cmp=null;
+function flow(){const v=V("av")/3.6,w=V("aw")/3.6,al=V("ad")*Math.PI/180,rx=-w*Math.cos(al)-v,rz=w*Math.sin(al),s0=Math.hypot(rx,rz);return{v,sp:s0,beta:Math.atan2(Math.abs(rz),-rx),ex:s0?rx/s0:-1,ez:s0?rz/s0:0}}
+function aeroNum(bo){const F=flow(),a=V("awg"),W=K("awe"),rho=V("ar"),c0=bo.cd+(W?.012+.0013*a:0)+(K("asp")?.006:0)-(K("afl")?.012:0)+(K("adf")?.004:0),cd=c0*(1+2*Math.sin(F.beta)**2),zw=W?.011*a:0,zs=K("asp")?.08:0,zf=K("afl")?.05:0,zd=K("adf")?.15:0,cz=-.05+zw+zs+zf+zd,q=.5*rho*F.sp*F.sp,tot=zw+zs+zf+zd;
+return{F,q,A:bo.A,cd,cda:cd*bo.A,drag:q*cd*bo.A,pw:q*cd*bo.A*F.v/1000,down:q*bo.A*cz,side:q*bo.A*1.2*Math.sin(F.beta),rr:tot>0?Math.min(1,(zw+zd+zf*.5)/tot):.5}}
+function addons(bo){const g=new THREE.Group(),L=bo.d[0],W=bo.d[1],H=bo.d[2],cf=mm(0x15181c,.3,.45);
+if(K("awe")){const a=V("awg")*Math.PI/180,w=W*.9;g.add(at(box(.3,.03,w,cf),-L*.44,H*.74,0,0,a));[1,-1].forEach(s=>{g.add(at(box(.36,.22,.015,cf),-L*.44,H*.74,s*w/2));g.add(at(box(.03,H*.1,.03,cf),-L*.44,H*.68,s*w*.3))})}
+if(K("asp"))g.add(at(box(.4,.025,W*.96,cf),L/2-.02,.1,0));
+if(K("adf"))g.add(at(box(.6,.02,W*.8,cf),-L*.42,.14,0,0,-.22));
+return g}
+function streams(bo,F){const L=bo.d[0],W=bo.d[1],H=bo.d[2],a=L*.58,b=W*.78,c=H*.78,yc=H*.5,e=[F.ex,0,F.ez],sd=[-e[2],0,e[0]],SP=[],SC2=[],lines=[];
+const vel=p=>{const r2=p[0]*p[0]+p[1]*p[1]+p[2]*p[2],r=Math.sqrt(r2),ep=e[0]*p[0]+e[2]*p[2],k=1.5*ep/(r2*r2*r),h=1+.5/(r2*r);return[e[0]*h-k*p[0],-k*p[1],e[2]*h-k*p[2]]};
+for(let iy=0;iy<8;iy++)for(let iz=-5;iz<=5;iz++){let p=[-3.6*e[0]+iz*.3*sd[0],-.55+iy*.3,-3.6*e[2]+iz*.3*sd[2]];const pts=[],cols=[];
+for(let s=0;s<190;s++){const r2=p[0]*p[0]+p[1]*p[1]+p[2]*p[2];if(r2<1.03)break;let v=vel(p),m=Math.hypot(...v)||1;const q=[p[0]+v[0]/m*.03,p[1]+v[1]/m*.03,p[2]+v[2]/m*.03];v=vel(q);const m2=Math.hypot(...v)||1;p=[p[0]+v[0]/m2*.06,p[1]+v[1]/m2*.06,p[2]+v[2]/m2*.06];
+const ep=e[0]*p[0]+e[2]*p[2],wk=ep>.7&&r2<5,Y=yc+p[1]*c;if(Y<.03)break;const j=wk?.03*Math.sin(s*1.7+iz+iy*2):0;
+pts.push([p[0]*a+j,Y+j*.6,p[2]*b+j]);cols.push(wk?[1,.85,.2]:m2<.75?[1,.3,.25]:m2>1.12?[.3,.55,1]:[.3,.85,.4])}
+if(pts.length<4)continue;const fl=new Float32Array(pts.length*3);pts.forEach((q,k)=>fl.set(q,k*3));lines.push(fl);
+for(let k=0;k<pts.length-1;k++){SP.push(...pts[k],...pts[k+1]);SC2.push(...cols[k],...cols[k+1])}}
+const g=new THREE.Group(),G=new THREE.BufferGeometry();G.setAttribute("position",new THREE.Float32BufferAttribute(SP,3));G.setAttribute("color",new THREE.Float32BufferAttribute(SC2,3));g.add(new THREE.LineSegments(G,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.75})));
+const arr=new Float32Array(lines.length*3),pg=new THREE.BufferGeometry();pg.setAttribute("position",new THREE.BufferAttribute(arr,3));g.add(new THREE.Points(pg,new THREE.PointsMaterial({size:.07,color:0xffffff})));AP={geo:pg,arr,lines,t:0};return g}
+function paint(o,F){const e=[F.ex,0,F.ez],nm=new THREE.Matrix3(),v=new THREE.Vector3(),w=new THREE.Vector3();o.traverse(m=>{if(!m.isMesh)return;const g=m.geometry;if(!g.attributes.normal)g.computeVertexNormals();m.updateWorldMatrix(true,false);nm.getNormalMatrix(m.matrixWorld);const P=g.attributes.position,N=g.attributes.normal,C=new Float32Array(P.count*3);
+for(let i=0;i<P.count;i++){v.fromBufferAttribute(N,i).applyMatrix3(nm).normalize();w.fromBufferAttribute(P,i).applyMatrix4(m.matrixWorld);const f=-(v.x*e[0]+v.z*e[2]);let cp,tb=0;
+if(f>.15)cp=Math.pow(f,1.4);else if(f<-.35){cp=-.3;tb=Math.min(1,(-f-.35)/.4)}else cp=-.75*(1-Math.abs(f))*(1+.4*v.y);
+if(v.y<-.6&&w.y<.4){cp=-.35;tb=Math.max(tb,.5)}
+let r,gg,b;if(cp>0){const t=Math.min(1,cp);r=.3+.7*t;gg=.85-.55*t;b=.35-.15*t}else{const t=Math.min(1,-cp/.8);r=.3-.1*t;gg=.85-.35*t;b=.35+.65*t}
+r+=(1-r)*tb;gg+=(.85-gg)*tb;b+=(.1-b)*tb;C[i*3]=r;C[i*3+1]=gg;C[i*3+2]=b}
+g.setAttribute("color",new THREE.BufferAttribute(C,3));m.material=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide})})}
+function engView(){const n=V("cyl"),lay=$("lay").value,vb=lay!="l",per=vb?Math.ceil(n/2):n,B=V("bore")/455,S=V("stroke")/455,r=S/2,l=S*1.9,sp=B*1.18,len=per*sp,z0=-(per-1)*sp/2,yt=r+l+B*.25,dl=lay=="v"?V("vang")*Math.PI/360:lay=="b"?Math.PI/2:0,g=new THREE.Group(),
+bl=new THREE.MeshStandardMaterial({color:0x7c8792,metalness:.5,roughness:.5,transparent:true,opacity:.28}),al=mm(0xc3cbd3,.9,.25),dk=mm(0x2b3138,.7,.4),or=mm(0xd9480f,.4,.45),st=mm(0x8d949b,.9,.3),T=[],C=[],phk=k=>vb?k*2*Math.PI/per:k*4*Math.PI/n,zr=len/2+.1,ye=yt-B*.9,zf=z0-sp*.5;let TB=null;
+g.add(at(box(B*1.25,B*.22,len+.05,dk),0,-r-B*.41,0),at(cyl(B*.2,len+.25,al,16),0,0,0,Math.PI/2));
+for(let k=0;k<per;k++){const th=new THREE.Group();th.position.z=z0+k*sp;th.add(at(cyl(B*.16,B*.34,al,16),0,r,0,Math.PI/2));[1,-1].forEach(s=>th.add(at(box(B*.55,r*1.2,B*.07,al),0,-r*.6,s*B*.2),at(box(B*.3,r*1.2,B*.07,al),0,r*.5,s*B*.2)));g.add(th);T.push(th)}
+(vb?[1,-1]:[1]).forEach((s,bi)=>{const bk=new THREE.Group(),X=vb?s:-1,E=-X,cnt=bi?n-per:per;bk.rotation.z=vb?s*dl:0;g.add(bk);
+bk.add(at(box(B*1.4,yt+r+B*.3,len+.05,bl),0,(yt-r-B*.3)/2,0),at(box(B*1.4,B*.5,len+.05,bl),0,yt+B*.25,0),at(box(B*.95,B*.2,len*.98,or),0,yt+B*.62,0));
+[X,E].forEach(x=>bk.add(at(cyl(B*.07,len+.1,st,12),x*B*.24,yt+B*.32,0,Math.PI/2)));
+for(let k=0;k<cnt;k++){const z=z0+k*sp,pi=new THREE.Group(),rd=cyl(B*.07,l,al,10),rec={s:vb?s:1,k,bi,pi,rd,v:[],lb:[]};pi.position.z=z;rd.position.z=z;
+pi.add(cyl(B*.46,B*.55,al,24),at(cyl(B*.475,B*.04,dk,24),0,B*.19,0),at(cyl(B*.475,B*.04,dk,24),0,B*.11,0));bk.add(pi,rd);
+bk.add(at(cyl(B*.05,B*.4,dk,10),0,yt+B*.52,z),at(box(B*.16,B*.35,B*.16,dk),0,yt+B*.9,z),at(cyl(B*.11,B*.4,st,12),X*B*.85,yt+B*.28,z,0,Math.PI/2));
+[X,E].forEach(x=>{const v=new THREE.Group();v.position.set(x*B*.2,0,z);v.add(at(cyl(B*.025,B*.7,st,8),0,yt+B*.15,0),at(cyl(B*.13,B*.025,st,16),0,yt-B*.18,0));bk.add(v);rec.v.push(v);
+const cg=new THREE.Group();cg.position.set(x*B*.24,yt+B*.32,z);cg.add(at(box(B*.07,B*.28,B*.16,or),0,B*.12,0));bk.add(cg);rec.lb.push(cg)});
+const cv=new THREE.CatmullRomCurve3([[E*B*.7,yt+B*.2,z],[E*B*1.05,yt+B*.05,z],[E*B*1.15,yt-B*.5,z*.4],[E*B*1.2,ye,0]].map(p=>new THREE.Vector3(...p)));bk.add(new THREE.Mesh(new THREE.TubeGeometry(cv,16,B*.075,8),st));C.push(rec)}
+bk.add(at(cyl(B*.26,len*.96,st,20),X*B,yt+B*.32,0,Math.PI/2),at(cyl(B*.11,zr,st,16),E*B*1.2,ye,zr/2,Math.PI/2),at(cyl(B*.11,.5,st,16),E*B*1.2,ye,zr+.25,Math.PI/2));
+if(!bi){bk.add(at(cyl(B*.22,B*.35,st,20),X*B,yt+B*.32,zf-B*.1,Math.PI/2),at(cyl(B*.5,B*.5,mm(0x1d2a38,.2,.7),28),X*B,yt+B*.32,zf-B*.5,Math.PI/2),at(cyl(B*.52,B*.06,al,28),X*B,yt+B*.32,zf-B*.8,Math.PI/2));
+if(K("exh"))bk.add(at(cyl(B*.3,.5,mm(0xb9c2cc,.9,.2),24),E*B*1.2,ye,zr+.75,Math.PI/2));
+if(K("turbo")){TB=new THREE.Group();TB.position.set(E*B*1.5,ye,zr+B*.1);TB.scale.x=E;const hot=mm(0x8a3b12,.6,.5),cold=mm(0xaab2ba,.8,.3),wh=()=>{const w=new THREE.Group();w.add(at(cyl(B*.2,B*.03,st,24),0,0,0,0,Math.PI/2));for(let q=0;q<10;q++){const c=new THREE.Group();c.rotation.x=q*Math.PI/5;c.add(at(box(B*.06,B*.18,B*.02,st),0,B*.11,0));w.add(c)}return w},wc=wh(),wt=wh();wc.position.x=B*.45;wt.position.x=-B*.3;
+const t1=ry(new THREE.Mesh(new THREE.TorusGeometry(B*.36,B*.2,16,32),hot)),t2=ry(new THREE.Mesh(new THREE.TorusGeometry(B*.34,B*.18,16,32),cold));t1.position.x=-B*.3;t2.position.x=B*.45;TB.add(t1,t2,at(cyl(B*.13,B*.8,st,16),B*.08,0,0,0,Math.PI/2),wc,wt);TB.userData.w=[wc,wt];bk.add(TB)}}});
+if(K("ic")){const zi=zf-B*1.7;g.add(at(box(B*2.2,B*1.7,B*.32,al),-B*.1,yt-B*.2,zi));for(let k=0;k<9;k++)g.add(at(box(B*2.1,B*.03,B*.34,dk),-B*.1,yt-B*.9+k*B*.18,zi));
+if(TB&&!vb){const pp=a=>new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(a.map(p=>new THREE.Vector3(...p))),20,B*.09,8),st);g.add(pp([[B*2,ye,zr+.1],[B*2.3,yt-B*.2,zr*.3],[B*1.3,yt-B*.2,zi],[B*1.0,yt-B*.2,zi]]),pp([[-B*1.2,yt-B*.2,zi],[-B*1.4,yt+B*.2,zf-B*.3],[-B,yt+B*.32,zf-B*.2]]))}}
+g.userData.tg=yt*.5;g.userData.key=n+lay;g.userData.dist=Math.max(2.2,len*1.15+1.4);
+g.userData.upd=t=>{const a0=t*3.2;T.forEach((th,k)=>th.rotation.z=-(a0+phk(k)));C.forEach(c=>{const a=a0+phk(c.k),al2=a+c.s*dl,sa=Math.sin(al2),ca=Math.cos(al2),yp=r*ca+Math.sqrt(l*l-r*r*sa*sa),px=r*sa,py=r*ca;c.pi.position.y=yp+B*.1;c.rd.position.x=px/2;c.rd.position.y=(py+yp)/2;c.rd.rotation.z=Math.atan2(px,yp-py);
+for(let j=0;j<2;j++){const cc=al2/2+(j?.8*Math.PI:0)+(c.bi?Math.PI:0);c.lb[j].rotation.z=-cc;c.v[j].position.y=-Math.pow(Math.max(0,-Math.cos(cc)),3)*B*.12}});if(TB)TB.userData.w.forEach(w=>w.rotation.x=t*30)};return g}
+function aeroUI(){["av","aw","ad","ar","awg"].forEach(i=>$("o-"+i).textContent=f(V(i),i=="ar"?2:0)+({av:" km/h",aw:" km/h",ad:"°",ar:" kg/m³",awg:"°"})[i]);
+const bo=BODY[+$("a3b").value],a=aeroNum(bo),cm=cmp?`<h3>Comparaison</h3><div class="st"><small>Mémorisé → actuel</small><strong>Cx ${f(cmp.cd,3)} → ${f(a.cd,3)}</strong><br>Traînée ${f(cmp.drag)} → ${f(a.drag)} N<br>Appui ${f(cmp.down)} → ${f(a.down)} N</div>`:"";
+$("ast").innerHTML=[["Cx (Cd)",f(a.cd,3)],["Surface frontale",f(a.A,2)+" m²"],["Cx·S",f(a.cda,3)+" m²"],["Traînée",f(a.drag)+" N"],["Puissance absorbée",f(a.pw,1)+" kW"],[a.down>=0?"Appui":"Portance",f(Math.abs(a.down))+" N"],["Part sur l’arrière",f(a.rr*100)+" %"],["Force latérale",f(a.side)+" N"]].map(x=>`<div class="st"><small>${x[0]}</small><strong>${x[1]}</strong></div>`).join("");$("acmp").innerHTML=cm;window.__a=a}
+function anim(){const am=document.body.dataset.mode=="aero";if(!$("atelier").classList.contains("on")||!R3||!(am?AP&&K("asl"):evw&&EVU)){alive=0;return}
+if(am){AP.t+=2;AP.lines.forEach((ln,i)=>{const n=ln.length/3,k=((AP.t+i*7)%n)|0;AP.arr[i*3]=ln[k*3];AP.arr[i*3+1]=ln[k*3+1];AP.arr[i*3+2]=ln[k*3+2]});AP.geo.attributes.position.needsUpdate=true}else EVU(performance.now()/1000);draw3();requestAnimationFrame(anim)}
+function go(){if(!alive){alive=1;anim()}}
+$("acm").onclick=()=>{cmp={cd:window.__a.cd,drag:window.__a.drag,down:window.__a.down};aeroUI()};
+$("tev").onclick=()=>{evw=!evw;$("tev").setAttribute("aria-pressed",!!evw);if(evw)evk="";else lb=-1;r3()};
+/*END*/
+
+const esc=t=>t.replace(/[<&]/g,c=>c=="<"?"&lt;":"&amp;");let cat="e",qs="",spin=0;const CATS={e:[ENG,"a3e"],b:[BODY,"a3b"],g:[GB,"a3g"]};
+function spec(c,x){return c=="e"?(x.sim?"Réglable dans Personnalisation":f(x.P,x.P<10?2:0)+" kW · "+f(x.m,x.m<10?1:0)+" kg"):c=="b"?"Cx "+f(x.cd,2)+" · "+(x.k?"≈ "+f(x.k)+" kg complète":f(x.m)+" kg"):x.g.length+" rapports · "+f(x.m)+" kg"}
+function plist(){if(cat=="a")return;const[A,id]=CATS[cat];$("pl").innerHTML=A.map((x,i)=>({x,i})).filter(o=>o.x.n.toLowerCase().includes(qs)).map(o=>`<button class="part" data-i="${o.i}" aria-pressed="${$(id).value==o.i}"><b>${esc(o.x.n)}</b><small>${spec(cat,o.x)}</small></button>`).join("")}
+function props(p,r){const m=(p.en.sim?60+45*p.e.vd:p.en.m)*p.q,hp=r.P*1.3596;$("pn").textContent=(p.q>1?p.q+" × ":"")+p.en.n;$("pk").textContent=r.st?"Compatible : la voiture avance":"Incompatible : la voiture ne démarre pas";$("pk").className="chip "+(r.st?"ok":"bad");
+[[1,hp,3000,f(hp,hp<10?1:0)+" ch"],[2,r.Tm,3000,f(r.Tm,r.Tm<10?1:0)+" Nm"],[3,m,2000,f(m,m<10?1:0)+" kg"]].forEach(([i,v,mx,t])=>{$("m"+i).textContent=t;$("b"+i).style.width=Math.min(100,Math.log10(v+1)/Math.log10(mx+1)*100)+"%"})}
+function bar(r){const p=pick(),hp=r.P*1.3596;$("b-n").textContent=p.en.n+" · "+p.bo.n;$("b-w").textContent="Poids : "+f(r.m)+" kg";$("b-p").textContent="Puissance : "+f(hp,hp<10?1:0)+" ch";$("b-v").textContent="Vitesse maxi : "+(r.st?f(r.vm*3.6)+" km/h":"—")}
+$("seg").onclick=ev=>{const c=ev.target.dataset.c;if(!c)return;cat=c;document.querySelectorAll("#seg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c==c));$("pl").hidden=$("q").hidden=c=="a";$("addbox").hidden=c!="a";plist()};
+$("q").addEventListener("input",e=>{qs=e.target.value.toLowerCase()});
+$("pl").onclick=ev=>{const b=ev.target.closest("button");if(!b)return;$(CATS[cat][1]).value=b.dataset.i;r3()};
+function loop(){if(spin){ang+=.01;draw3();requestAnimationFrame(loop)}}
+$("tsp").onclick=()=>{spin=!spin;$("tsp").setAttribute("aria-pressed",spin);loop()};
+$("txr").onclick=()=>{xr=!xr;$("txr").setAttribute("aria-pressed",!!xr);r3()};
+$("mbt").onclick=()=>$("mfl").click();$("mfl").onchange=ev=>{const f=ev.target.files[0],b=BODY[+$("a3b").value];if(f&&b.mdl){b.mdl.url=URL.createObjectURL(f);delete ML[b.mdl.key];r3()}};
+$("tfl").onclick=()=>{const b=BODY[+$("a3b").value];if(b.mdl){b.mdl.flip=!b.mdl.flip;r3()}};
+$("trs").onclick=()=>{ang=.8;el=.35;lb=-1;r3()};
+$("tsh").onclick=()=>{draw3();$("c3").toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="creation.png";a.click()})};
+$("bman").onclick=()=>{$("man").hidden=!$("man").hidden};$("xman").onclick=()=>{$("man").hidden=true};
+$("bexp").onclick=()=>{const p=pick(),r=perf(),d={moteur:p.en.n,nombre_moteurs:p.q,carrosserie:p.bo.n,boite:p.gb.n,rapport_pont:p.fd,moteur_simule:{cylindres:V("cyl"),alesage_mm:V("bore"),course_mm:V("stroke"),compression:V("cr"),regime_max:V("rpm"),turbo:K("turbo")},resultats:{masse_kg:Math.round(r.m),puissance_kw:+r.P.toFixed(2),vitesse_max_kmh:Math.round(r.vm*3.6)}};const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:"application/json"}));a.download="creation.json";a.click()};
+r3();
+</script></body></html>
