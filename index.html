@@ -1,0 +1,117 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Engine3D</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#151b29;--p:#1e2638;--e:#29334a;--l:#35415c;--t:#e9eef7;--m:#94a3c0;--a:#ffb224;--c:#52d6e8}
+*{box-sizing:border-box}body{margin:0;height:100vh;display:grid;grid-template-rows:auto 1fr;background:var(--bg);color:var(--t);font:14px Barlow,system-ui,sans-serif}
+header,.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}header{padding:8px 12px;background:var(--p);border-bottom:2px solid var(--a)}
+h1,h2{font-family:'Barlow Semi Condensed',sans-serif;margin:0}h1{font-size:22px;margin-right:14px}h2{font-size:17px;margin:14px 0 6px}
+button,input,select{font:inherit;color:var(--t);background:var(--e);border:1px solid var(--l);border-radius:4px;padding:5px 9px}button{cursor:pointer}button:hover{border-color:var(--a)}
+button.on{background:var(--a);color:#151b29;font-weight:600}:focus-visible{outline:2px solid var(--c)}
+main{display:grid;grid-template-columns:240px 1fr 290px;min-height:0}aside{overflow:auto;padding:0 12px 20px;background:var(--p)}
+#view{position:relative;min-width:0;min-height:0}#view canvas{display:block;position:absolute}.bar{position:absolute;top:8px;left:8px;right:8px;z-index:1}
+#list button{display:block;width:100%;text-align:left;margin:3px 0}
+label{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:5px 0;color:var(--m)}label>input,label>select{width:120px}input[type=color]{height:30px;padding:2px}
+dl{display:grid;grid-template-columns:1fr auto;gap:4px 8px;margin:0}dt{color:var(--m)}dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+#cv{width:100%;height:150px}small{color:var(--m)}
+@media(max-width:860px){body{height:auto}main{grid-template-columns:1fr}#view{height:65vh;order:-1}}
+</style></head><body>
+<header><h1>Engine3D</h1>
+<span>Ajouter :</span><button data-add="box">Cube</button><button data-add="cyl">Cylindre</button><button data-add="sph">Sphère</button><button data-add="cone">Cône</button><button data-add="tor">Anneau</button><button data-add="plane">Panneau</button>
+<span style="flex:1"></span><button id="undo">Annuler</button><button id="save">Enregistrer</button><button id="open">Ouvrir</button><button id="obj">Exporter OBJ</button><button id="glb">Charger un .glb</button><input type="file" id="file" hidden></header>
+<main><aside><h2>Pièces</h2><div id="list"></div><h2>Matière</h2><div id="mat"></div></aside>
+<div id="view"><div class="bar"><button data-mode="translate" class="on">Déplacer (G)</button><button data-mode="rotate">Tourner (R)</button><button data-mode="scale">Taille (S)</button><button data-mode="vertex">Sommets (V)</button><button id="sym">Symétrie X</button><button id="dup">Dupliquer</button><button id="del">Supprimer</button><button id="ref">Masquer le modèle</button></div></div>
+<aside><h2>Pièce choisie</h2><dl id="one"></dl><h2>Moteur</h2><div id="eng"></div><dl id="es"></dl><canvas id="cv"></canvas><h2>Voiture</h2><div id="car"></div><dl id="cs"></dl><p><small>Valeurs estimées par des formules simplifiées.</small></p></aside></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/OBJExporter.js"></script>
+<script>
+const $=i=>document.getElementById(i),T=THREE,V3=()=>new T.Vector3(),f=(x,d=0)=>x.toLocaleString('fr',{maximumFractionDigits:d});
+const R=new T.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(devicePixelRatio);$('view').append(R.domElement);
+const S=new T.Scene(),C=new T.PerspectiveCamera(45,1,.01,200);C.position.set(4,2.6,4.5);
+S.add(new T.HemisphereLight(0xdfe8ff,0x303a50,1));const sun=new T.DirectionalLight(0xffffff,.9);sun.position.set(3,6,4);S.add(sun,new T.GridHelper(10,40,0x52607f,0x29334a));
+const O=new T.OrbitControls(C,R.domElement),G=new T.TransformControls(C,R.domElement),parts=new T.Group(),dummy=new T.Object3D();S.add(parts,G,dummy);
+const pts=new T.Points(new T.BufferGeometry(),new T.PointsMaterial({size:9,sizeAttenuation:false,color:0x52d6e8,depthTest:false}));pts.renderOrder=2;
+let sel=null,mode='translate',sym=false,hist=[],ref=null,vert=null;
+
+const MATS={Aluminium:['#b9c2cc',.9,.35,2700],Acier:['#7d8794',.9,.4,7850],Fonte:['#4c5158',.6,.7,7200],Titane:['#a8a29a',.8,.4,4500],Carbone:['#23272e',.3,.35,1600],Plastique:['#2f6fd0',0,.5,1050],Verre:['#9fd8e8',.1,.05,2500],Caoutchouc:['#1b1d21',0,.95,1200]};
+const mk=n=>{const m=MATS[n];return{name:n,color:m[0],metal:m[1],rough:m[2],dens:m[3],op:n=='Verre'?.4:1}};
+const GEO={box:()=>new T.BoxGeometry(.6,.4,.6,2,2,2),cyl:()=>new T.CylinderGeometry(.25,.25,.6,20,2),sph:()=>new T.SphereGeometry(.3,16,10),cone:()=>new T.ConeGeometry(.3,.6,20,2),tor:()=>new T.TorusGeometry(.3,.09,10,24),plane:()=>new T.BoxGeometry(1.4,.02,.8,4,1,3)};
+function paint(o){const m=o.userData.mat;o.material.color.set(m.color);Object.assign(o.material,{metalness:m.metal*.7,roughness:m.rough,opacity:m.op,transparent:m.op<1,emissive:new T.Color(o==sel?0x332200:0)})}
+const data=o=>({name:o.userData.name,group:o.userData.group,fill:o.userData.fill,mat:{...o.userData.mat},p:o.position.toArray(),r:o.rotation.toArray().slice(0,3),s:o.scale.toArray(),pos:Array.from(o.geometry.attributes.position.array),idx:o.geometry.index?Array.from(o.geometry.index.array):[...Array(o.geometry.attributes.position.count).keys()]});
+const snap=()=>JSON.stringify(parts.children.map(data));
+const push=()=>{hist.push(snap());if(hist.length>40)hist.shift()};
+function load(j){const a=JSON.parse(j);select(null);[...parts.children].forEach(o=>parts.remove(o));a.forEach(d=>{const o=new T.Mesh(new T.BufferGeometry(),new T.MeshStandardMaterial({flatShading:true,side:T.DoubleSide}));o.geometry.setAttribute('position',new T.Float32BufferAttribute(d.pos,3));o.geometry.setIndex(d.idx);o.geometry.computeVertexNormals();o.userData={name:d.name,group:d.group,fill:d.fill,mat:d.mat};o.position.fromArray(d.p);o.rotation.fromArray(d.r);o.scale.fromArray(d.s);parts.add(o);paint(o)});select(parts.children[0]||null)}
+function add(type,extra={}){const g=GEO[type](),o=new T.Mesh(g,new T.MeshStandardMaterial({flatShading:true,side:T.DoubleSide}));
+o.userData={name:{box:'Cube',cyl:'Cylindre',sph:'Sphère',cone:'Cône',tor:'Anneau',plane:'Panneau'}[type],group:'moteur',fill:100,mat:mk('Aluminium'),...extra};o.position.y=.4;parts.add(o);paint(o);return o}
+
+function select(o){const old=sel;sel=o;if(old)paint(old);if(o)paint(o);setMode(mode);ui()}
+function setMode(m){mode=m;vert=null;G.detach();pts.removeFromParent();document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode==m));if(!sel)return;
+if(m=='vertex'){pts.geometry.dispose();pts.geometry=new T.BufferGeometry().setAttribute('position',sel.geometry.attributes.position);sel.add(pts)}else{G.setMode(m);G.attach(sel)}}
+const P=(i,a=sel.geometry.attributes.position)=>V3().fromBufferAttribute(a,i);
+let down;R.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+R.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>4||G.axis)return;const r=R.domElement.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+if(mode=='vertex'&&sel){let best=18,hit=-1;const a=sel.geometry.attributes.position;sel.updateMatrixWorld();for(let i=0;i<a.count;i++){const v=P(i).applyMatrix4(sel.matrixWorld).project(C),d=Math.hypot((v.x+1)*r.width/2-x,(1-v.y)*r.height/2-y);if(d<best){best=d;hit=i}}
+if(hit>=0){const p=P(hit),same=[],mir=[];for(let i=0;i<a.count;i++){const q=P(i);if(q.distanceTo(p)<1e-4)same.push(i);else if(sym&&q.distanceTo(p.clone().setX(-p.x))<1e-4)mir.push(i)}
+vert={same,mir};dummy.position.copy(p).applyMatrix4(sel.matrixWorld);G.setMode('translate');G.attach(dummy);return}}
+const ray=new T.Raycaster();ray.setFromCamera({x:x/r.width*2-1,y:1-y/r.height*2},C);const h=ray.intersectObjects(parts.children,false)[0];select(h?h.object:null)});
+G.addEventListener('dragging-changed',e=>{O.enabled=!e.value;if(e.value)push();else stats()});
+G.addEventListener('objectChange',()=>{if(!vert)return;const a=sel.geometry.attributes.position,p=sel.worldToLocal(dummy.position.clone());vert.same.forEach(i=>a.setXYZ(i,p.x,p.y,p.z));vert.mir.forEach(i=>a.setXYZ(i,-p.x,p.y,p.z));a.needsUpdate=true;sel.geometry.computeVertexNormals();sel.geometry.computeBoundingSphere()});
+
+function measure(o){const g=o.geometry,a=g.attributes.position,I=g.index,n=I?I.count:a.count;o.updateMatrixWorld();let vol=0,area=0;
+for(let i=0;i<n;i+=3){const[x,y,z]=[0,1,2].map(k=>P(I?I.getX(i+k):i+k,a).applyMatrix4(o.matrixWorld));vol+=x.dot(y.clone().cross(z))/6;area+=y.sub(x).cross(z.sub(x)).length()/2}
+vol=Math.abs(vol);const body=o.userData.group=='carrosserie',d=o.userData.mat.dens;
+// carrosserie : tôle de 1,2 mm ; moteur : volume plein x remplissage
+return{vol,area,mass:body?area*.0012*d:vol*d*o.userData.fill/100}}
+const rows=a=>a.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('');
+
+const E={cyl:4,alesage:93,course:84,cr:10.5,rpm:7000,turbo:0},K={base:750,cx:.33,trans:85};
+function fields(box,obj,defs){defs.forEach(([k,l,step])=>{const e=document.createElement('label');e.innerHTML=`${l}<input type="number" step="${step}" min="0" value="${obj[k]}">`;e.lastChild.oninput=ev=>{obj[k]=Math.max(0,+ev.target.value||0);stats()};$(box).append(e)})}
+fields('eng',E,[['cyl','Cylindres',1],['alesage','Alésage (mm)',1],['course','Course (mm)',1],['cr','Compression',.1],['rpm','Régime max',100],['turbo','Turbo (bar)',.1]]);
+fields('car',K,[['base','Châssis (kg)',10],['cx','Cx',.01],['trans','Rendement (%)',1]]);
+
+function stats(){let tot=0,em=0,vol=0;const cg=V3();parts.children.forEach(o=>{const m=measure(o);tot+=m.mass;vol+=m.vol;if(o.userData.group=='moteur')em+=m.mass;cg.addScaledVector(o.position,m.mass)});if(tot)cg.divideScalar(tot);
+if(sel){const m=measure(sel),s=new T.Box3().setFromObject(sel).getSize(V3());$('one').innerHTML=rows([['Masse',f(m.mass,2)+' kg'],['Volume',f(m.vol*1000,2)+' L'],['Surface',f(m.area,2)+' m²'],['L × H × P',[s.x,s.y,s.z].map(v=>f(v*100)).join(' × ')+' cm']])}else $('one').innerHTML='<dt>Clique sur une pièce</dt>';
+const cc=Math.PI/4*E.alesage**2*E.course*E.cyl/1000,Tm=12e5*(1+.8*E.turbo)*(1-Math.max(E.cr,1.1)**-.4)/(1-10.5**-.4)*cc*1e-6/(4*Math.PI);
+const curve=[];for(let n=1000;n<=E.rpm;n+=100){const t=Tm*(1-.6*((n-.6*E.rpm)/E.rpm)**2);curve.push([n,t,t*n*Math.PI/30000])}
+const kw=Math.max(0,...curve.map(c=>c[2])),nm=Math.max(0,...curve.map(c=>c[1])),ch=kw*1.36,mass=K.base+tot,
+box=new T.Box3();parts.children.filter(o=>o.userData.group=='carrosserie').forEach(o=>box.expandByObject(o));const sz=box.isEmpty()?null:box.getSize(V3()),front=sz?.x&&sz.y?Math.min(sz.x,sz.z)*sz.y*.85:1.9;
+const wheel=kw*10*K.trans,drag=v=>.6*K.cx*front*v*v+.013*mass*9.81;let v=1,t=0;while(v<100/3.6&&t<60){const a=(Math.min(wheel/v,.55*mass*9.81)-drag(v))/mass;if(a<=0){t=60;break}v+=a*.02;t+=.02}
+let vmax=1;while(vmax<150&&drag(vmax)*vmax<wheel)vmax+=.2;
+$('es').innerHTML=rows([['Cylindrée',f(cc)+' cm³'],['Puissance',f(kw)+' kW / '+f(ch)+' ch'],['Couple max',f(nm)+' Nm'],['Vitesse de piston',f(E.course*E.rpm/30000,1)+' m/s'],['Masse modélisée',f(em,1)+' kg']]);
+$('cs').innerHTML=rows([['Masse totale',f(mass)+' kg'],['Poids/puissance',ch?f(mass/ch,1)+' kg/ch':'–'],['0 à 100 km/h',t<60?f(t,1)+' s':'–'],['Vitesse max',f(vmax*3.6)+' km/h'],['Conso à 120 km/h',f(drag(33.3)*100000/(K.trans/100*.25*32e6),1)+' L/100'],['Surface frontale',f(front,2)+' m²'],['Volume des pièces',f(vol*1000,1)+' L'],['Centre de gravité (x, y, z)',[cg.x,cg.y,cg.z].map(n=>f(n,2)).join(' ; ')+' m']]);
+const c=$('cv'),x=c.getContext('2d'),w=c.width=c.clientWidth,h=c.height=150;[[1,nm,'#52d6e8','Couple (Nm)'],[2,kw,'#ffb224','Puissance (kW)']].forEach(([i,max,col,l],n)=>{x.strokeStyle=x.fillStyle=col;x.lineWidth=2;x.beginPath();curve.forEach((p,j)=>x.lineTo(j/(curve.length-1)*w,h-p[i]/(max||1)*(h-30)));x.stroke();x.fillText(l,4+n*90,12)})}
+
+function ui(){$('list').innerHTML='';['moteur','carrosserie'].forEach(g=>{const a=parts.children.filter(o=>o.userData.group==g);if(!a.length)return;$('list').insertAdjacentHTML('beforeend',`<small>${g}</small>`);a.forEach(o=>{const b=document.createElement('button');b.textContent=o.userData.name;b.className=o==sel?'on':'';b.onclick=()=>select(o);$('list').append(b)})});
+const M=$('mat');M.innerHTML=sel?'':'<small>Choisis une pièce.</small>';if(sel){const u=sel.userData,m=u.mat;
+const row=(l,html,val,fn)=>{const e=document.createElement('label');e.innerHTML=l+html;const i=e.lastChild;i.value=val;i.onchange=()=>{push();fn(i.value);paint(sel);ui()};M.append(e)};
+const sl=o=>`<select>${o.map(n=>`<option>${n}</option>`).join('')}</select>`,num=(a,b,s)=>`<input type="range" min="${a}" max="${b}" step="${s}">`;
+row('Nom','<input>',u.name,v=>u.name=v);row('Partie',sl(['moteur','carrosserie']),u.group,v=>u.group=v);
+row('Base',sl(['Perso',...Object.keys(MATS)]),MATS[m.name]?m.name:'Perso',v=>{if(MATS[v])u.mat=mk(v);else m.name='Perso'});
+row('Couleur','<input type="color">',m.color,v=>m.color=v);row('Métal',num(0,1,.05),m.metal,v=>m.metal=+v);row('Rugosité',num(0,1,.05),m.rough,v=>m.rough=+v);row('Opacité',num(.1,1,.05),m.op,v=>m.op=+v);
+row('Densité kg/m³','<input type="number">',m.dens,v=>{m.dens=Math.max(0,+v);m.name='Perso'});if(u.group=='moteur')row('Remplissage %',num(5,100,5),u.fill,v=>u.fill=+v)}
+stats()}
+
+document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{push();select(add(b.dataset.add))});
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+$('sym').onclick=e=>{sym=!sym;e.target.classList.toggle('on',sym);setMode(mode)};
+$('dup').onclick=()=>{if(!sel)return;push();const d=data(sel);load(JSON.stringify([...parts.children.map(data),{...d,p:[d.p[0]+.3,d.p[1],d.p[2]]}]));select(parts.children.at(-1))};
+$('del').onclick=()=>{if(!sel)return;push();const o=sel;select(null);parts.remove(o);ui()};
+$('undo').onclick=()=>{if(hist.length)load(hist.pop())};
+const down_=(n,t)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t]));a.download=n;a.click()};
+$('save').onclick=()=>down_('projet-engine3d.json',JSON.stringify({E,K,parts:JSON.parse(snap())}));
+$('obj').onclick=()=>{pts.removeFromParent();down_('modele.obj',new T.OBJExporter().parse(parts));setMode(mode)};
+const pick=(accept,fn)=>{const i=$('file');i.accept=accept;i.value='';i.onchange=()=>i.files[0]&&fn(i.files[0]);i.click()};
+$('open').onclick=()=>pick('.json',async file=>{try{const j=JSON.parse(await file.text());push();Object.assign(E,j.E);Object.assign(K,j.K);[['eng',E],['car',K]].forEach(([id,o])=>$(id).querySelectorAll('input').forEach((i,n)=>i.value=Object.values(o)[n]));load(JSON.stringify(j.parts))}catch{alert('Ce fichier n’est pas un projet Engine3D.')}});
+function car(g){if(ref)S.remove(ref);ref=g.scene;const s=new T.Box3().setFromObject(ref).getSize(V3());ref.scale.multiplyScalar(4.35/Math.max(s.x,s.z));const b=new T.Box3().setFromObject(ref),c=b.getCenter(V3());ref.position.sub(c);ref.position.y+=c.y-b.min.y;
+ref.traverse(m=>{if(m.isMesh){m.material.transparent=true;m.material.opacity=.35;m.material.depthWrite=false}});S.add(ref)}
+$('glb').onclick=()=>pick('.glb',async file=>new T.GLTFLoader().parse(await file.arrayBuffer(),'',car,()=>alert('Impossible de lire ce .glb.')));
+new T.GLTFLoader().load('bmw-m3-e30.glb',car,undefined,()=>{});
+$('ref').onclick=e=>{if(ref){ref.visible=!ref.visible;e.target.textContent=ref.visible?'Masquer le modèle':'Afficher le modèle'}};
+addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;const k=e.key.toLowerCase();if((e.ctrlKey||e.metaKey)&&k=='z'){$('undo').click();return}const m={g:'translate',r:'rotate',s:'scale',v:'vertex'}[k];if(m)setMode(m);if(k=='delete')$('del').click()});
+new ResizeObserver(()=>{const w=$('view').clientWidth,h=$('view').clientHeight;R.setSize(w,h);C.aspect=w/h;C.updateProjectionMatrix()}).observe($('view'));
+const block=add('box',{name:'Bloc moteur',fill:35});block.scale.set(.8,.9,1.2);block.position.set(0,.45,1.2);
+for(let i=0;i<4;i++){const c=add('cyl',{name:'Cylindre '+(i+1),mat:mk('Acier'),fill:30});c.scale.set(.3,.3,.3);c.position.set(0,.72,.93+i*.18)}
+select(block);R.setAnimationLoop(()=>R.render(S,C));
+</script></body></html>
